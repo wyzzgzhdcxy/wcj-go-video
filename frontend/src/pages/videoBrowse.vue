@@ -867,8 +867,8 @@
 </template>
 
 <script>
-import {SelectDirectory, ScanVideos, ExtractVideoThumbnail, ClipAndReplaceVideo, BatchRemoveVideoIntro, MoveFiles, ArchiveMobileVideos} from "../wailsjs/go/app/App.js";
-import {EventsOn, EventsOff} from "../wailsjs/runtime/runtime.js";
+import { App } from "../../bindings/wcj-go-video/app";
+import { Events } from "@wailsio/runtime";
 
 export default {
   name: 'VideoBrowse',
@@ -915,7 +915,7 @@ export default {
   methods: {
     async selectDirectory() {
       try {
-        const path = await SelectDirectory();
+        const path = await App.SelectDirectory();
         if (path) {
           this.dirPath = path;
           this.videos = [];
@@ -941,7 +941,7 @@ export default {
       this.loadedThumbnails = 0;
       this.selectedVideos = [];
 
-      ScanVideos({dirPath: this.dirPath})
+      App.ScanVideos({dirPath: this.dirPath})
           .then(res => {
             if (res.success) {
               this.videos = res.allVideos.map(v => ({
@@ -981,7 +981,7 @@ export default {
         this.scanProgress = Math.round(((i + 1) / this.videos.length) * 100);
 
         try {
-          const result = await ExtractVideoThumbnail({filePath: video.filePath});
+          const result = await App.ExtractVideoThumbnail({filePath: video.filePath});
           if (result.success && result.thumbnail) {
             video.thumbnail = `data:${result.mimeType};base64,${result.thumbnail}`;
             this.loadedThumbnails++;
@@ -1062,7 +1062,7 @@ export default {
       this.clipping = true;
 
       try {
-        const res = await ClipAndReplaceVideo({
+        const res = await App.ClipAndReplaceVideo({
           filePath: this.playingVideo.filePath,
           startTime: this.clipStartTime,
           endTime: this.clipEndTime,
@@ -1121,7 +1121,7 @@ export default {
 
     async selectMoveTargetDir() {
       try {
-        const path = await SelectDirectory();
+        const path = await App.SelectDirectory();
         if (path) {
           this.moveTargetDir = path;
         }
@@ -1142,7 +1142,8 @@ export default {
       this.moveLogs = [];
 
       // 监听后端日志
-      const logHandler = (message) => {
+      const logHandler = (ev) => {
+        const message = ev.data;
         try {
           const msg = JSON.parse(message);
           this.moveLogs.push(msg.time + ' ' + msg.msg);
@@ -1156,11 +1157,11 @@ export default {
           this.moveLogs.push(message);
         }
       };
-      window.runtime.EventsOn('back_msg', logHandler);
+      Events.On('back_msg', logHandler);
 
       try {
         const filePaths = this.selectedVideos.map(v => v.filePath);
-        const res = await MoveFiles({
+        const res = await App.MoveFiles({
           sourceFiles: filePaths,
           targetDir: this.moveTargetDir,
         });
@@ -1179,7 +1180,7 @@ export default {
         this.$message.error('移动失败：' + e);
       } finally {
         this.moveProcessing = false;
-        window.runtime.EventsOff('back_msg', logHandler);
+        Events.Off('back_msg');
       }
     },
 
@@ -1194,7 +1195,8 @@ export default {
       this.batchLogs = [];
 
       // 监听后端日志
-      const logHandler = (message) => {
+      const logHandler = (ev) => {
+        const message = ev.data;
         try {
           const msg = JSON.parse(message);
           this.batchLogs.push(msg.time + ' ' + msg.msg);
@@ -1208,11 +1210,11 @@ export default {
           this.batchLogs.push(message);
         }
       };
-      window.runtime.EventsOn('back_msg', logHandler);
+      Events.On('back_msg', logHandler);
 
       try {
         const filePaths = this.selectedVideos.map(v => v.filePath);
-        const res = await BatchRemoveVideoIntro({
+        const res = await App.BatchRemoveVideoIntro({
           filePaths: filePaths,
           introDuration: this.batchIntroDuration,
         });
@@ -1229,7 +1231,7 @@ export default {
         this.$message.error('批量处理失败：' + e);
       } finally {
         this.batchProcessing = false;
-        window.runtime.EventsOff('back_msg', logHandler);
+        Events.Off('back_msg');
       }
     },
 
@@ -1252,7 +1254,8 @@ export default {
       this.archiveProcessing = true;
 
       // 监听后端日志
-      const logHandler = (message) => {
+      const logHandler = (ev) => {
+        const message = ev.data;
         try {
           const msg = JSON.parse(message);
           console.log(msg.time + ' ' + msg.msg);
@@ -1260,10 +1263,10 @@ export default {
           console.log(message);
         }
       };
-      window.runtime.EventsOn('back_msg', logHandler);
+      Events.On('back_msg', logHandler);
 
       try {
-        const res = await ArchiveMobileVideos({dirPath: this.dirPath});
+        const res = await App.ArchiveMobileVideos({dirPath: this.dirPath});
 
         if (res.success) {
           this.$message.success(res.message);
@@ -1275,7 +1278,7 @@ export default {
         this.$message.error('归档失败：' + e);
       } finally {
         this.archiveProcessing = false;
-        window.runtime.EventsOff('back_msg', logHandler);
+        Events.Off('back_msg');
       }
     },
   },

@@ -456,8 +456,8 @@
 </template>
 
 <script>
-import {ClipAndReplaceVideo, SelectVideoFile, OpenExplorer, ExtractAudio, RotateVideo, ExtractFrames, GetVideoFilesInDir} from "../wailsjs/go/app/App.js";
-import {OnFileDrop, OnFileDropOff} from "../wailsjs/runtime/runtime.js";
+import { App } from "../../bindings/wcj-go-video/app";
+import { Events } from "@wailsio/runtime";
 
 // 本地文件服务端口
 const LOCAL_FILE_PORT = 39870;
@@ -515,7 +515,8 @@ export default {
     },
   },
   mounted() {
-    window.runtime.EventsOn('back_msg', (message) => {
+    Events.On('back_msg', (ev) => {
+      const message = ev.data;
       const msg = JSON.parse(message);
       this.logs.push(msg.time + ' ' + msg.msg);
       this.$nextTick(() => {
@@ -525,9 +526,9 @@ export default {
       });
     });
 
-    // 监听文件拖放，获取真实本地路径
-    // useDropTarget=false 表示全局监听，不限于 data-wails-drop-target 元素
-    OnFileDrop((x, y, paths) => {
+    // 监听文件拖放，获取真实本地路径（由后端转发的 files:dropped 事件提供）
+    Events.On('files:dropped', (ev) => {
+      const paths = Array.isArray(ev.data) ? ev.data : [];
       if (!paths || paths.length === 0) return;
       const fp = paths[0];
       const ext = fp.substring(fp.lastIndexOf('.')).toLowerCase();
@@ -539,22 +540,21 @@ export default {
       this.loadVideo(fp);
       this.result = null;
       this.isDragging = false;
-    }, false);
+    });
   },
   beforeUnmount() {
-    window.runtime.EventsOff('back_msg');
-    OnFileDropOff();
+    Events.Off('back_msg');
   },
   methods: {
     async selectVideoFile() {
       try {
-        const fp = await SelectVideoFile();
+        const fp = await App.SelectVideoFile();
         if (fp) {
           this.filePath = fp;
           this.loadVideo(fp);
           this.result = null;
           // 加载同目录视频文件
-          const files = await GetVideoFilesInDir(fp);
+          const files = await App.GetVideoFilesInDir(fp);
           this.dirFiles = files;
           this.currentIndex = files.indexOf(fp);
         }
@@ -667,7 +667,7 @@ export default {
       this.logs = [];
 
       try {
-        const res = await ClipAndReplaceVideo({
+        const res = await App.ClipAndReplaceVideo({
           filePath: this.filePath,
           startTime: this.startTime,
           endTime: this.endTime,
@@ -694,7 +694,7 @@ export default {
         const path = this.filePath;
         const lastSep = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
         const dir = lastSep !== -1 ? path.substring(0, lastSep) : path;
-        OpenExplorer(dir);
+        App.OpenExplorer(dir);
       }
     },
 
@@ -717,7 +717,7 @@ export default {
       this.logs = [];
 
       try {
-        const res = await RotateVideo({
+        const res = await App.RotateVideo({
           filePath: this.filePath,
           angle: parseInt(this.rotateAngle),
           clockwise: this.rotateDirection === 'clockwise',
@@ -740,7 +740,7 @@ export default {
         const path = this.rotateResult.outputPath;
         const lastSep = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
         const dir = lastSep !== -1 ? path.substring(0, lastSep) : path;
-        OpenExplorer(dir);
+        App.OpenExplorer(dir);
       }
     },
 
@@ -768,7 +768,7 @@ export default {
       this.logs = [];
 
       try {
-        const res = await ExtractFrames({
+        const res = await App.ExtractFrames({
           filePath: this.filePath,
           count: this.frameCount,
         });
@@ -792,7 +792,7 @@ export default {
 
     openFramesDir() {
       if (this.framesResult && this.framesResult.outputDir) {
-        OpenExplorer(this.framesResult.outputDir);
+        App.OpenExplorer(this.framesResult.outputDir);
       }
     },
 
@@ -810,7 +810,7 @@ export default {
       this.logs = [];
 
       try {
-        const res = await ExtractAudio({
+        const res = await App.ExtractAudio({
           filePath: this.filePath,
           format: this.audioFormat,
         });
@@ -832,7 +832,7 @@ export default {
         const path = this.audioResult.outputPath;
         const lastSep = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
         const dir = lastSep !== -1 ? path.substring(0, lastSep) : path;
-        OpenExplorer(dir);
+        App.OpenExplorer(dir);
       }
     },
 

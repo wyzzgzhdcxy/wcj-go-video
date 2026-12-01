@@ -24,7 +24,7 @@ import (
 	"wcj-go-video/golang/myVideo"
 	"wcj-go-video/golang/cmdWrapper"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wyzzgzhdcxy/wcj-go-common/core"
 	"github.com/wyzzgzhdcxy/wcj-go-common/model"
 	_ "modernc.org/sqlite"
@@ -143,51 +143,27 @@ func (a *App) GetVideoFilesInDir(filePath string) []string {
 	return videoFiles
 }
 
-// Startup is called when the app starts. The context is saved
-// so we can call the runtime methods
-func (a *App) Startup(ctx context.Context) {
+// ServiceStartup 在应用启动时被调用，保存 context 供后续调用使用。
+func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
 	a.ctx = ctx
 	log.Printf("startup执行开始!%s", time.Now().Format("2006-01-02 15:04:05.000"))
-
-	// 恢复窗口位置和大小（如果之前有保存）
-	ws := a.GetWindowState()
-	xSaved := a.getSetting("window.x_saved")
-	if ws.Width > 0 && ws.Height > 0 {
-		// 获取屏幕尺寸
-		screens, err := runtime.ScreenGetAll(ctx)
-		if err == nil && len(screens) > 0 {
-			screenWidth := screens[0].Size.Width
-			screenHeight := screens[0].Size.Height
-
-			// 如果窗口尺寸超过屏幕尺寸-100px，则调整窗口尺寸
-			maxWidth := screenWidth - 100
-			maxHeight := screenHeight - 100
-			newWidth := ws.Width
-			newHeight := ws.Height
-			if newWidth > maxWidth {
-				newWidth = maxWidth
-			}
-			if newHeight > maxHeight {
-				newHeight = maxHeight
-			}
-			runtime.WindowSetSize(ctx, newWidth, newHeight)
-		}
-	}
-	// 如果窗口位置曾经被保存过，则恢复位置
-	if xSaved == "1" {
-		runtime.WindowSetPosition(ctx, ws.X, ws.Y)
-	} else if ws.Width > 0 && ws.Height > 0 {
-		runtime.WindowCenter(ctx)
-	}
-
 	log.Printf("startup执行结束! %s", time.Now().Format("2006-01-02 15:04:05.000"))
+	return nil
 }
 
-func (a *App) Shutdown(ctx context.Context) {
+func (a *App) ServiceShutdown() error {
 	if a.SettingsDb != nil {
 		a.SettingsDb.Close()
 	}
 	log.Printf("shutdown执行结束!")
+	return nil
+}
+
+// emitEvent 向前端推送事件；应用实例不存在时静默跳过。
+func emitEvent(name string, data ...any) {
+	if app := application.Get(); app != nil {
+		app.Event.Emit(name, data...)
+	}
 }
 
 // saveSetting 保存配置到 sqlite
@@ -286,7 +262,7 @@ func (a *App) SendToFrontend(message []byte) {
 		Time: core.GetTime(),
 		Msg:  string(message),
 	}
-	runtime.EventsEmit(a.ctx, "back_msg", core.ToJsonString(backMsg))
+	emitEvent("back_msg", core.ToJsonString(backMsg))
 }
 
 func (a *App) ReadAssetFile(path string) (string, error) {
@@ -304,30 +280,30 @@ func (a *App) OpenExplorer(path string) error {
 
 // SelectDirectory 打开目录选择对话框
 func (a *App) SelectDirectory() (string, error) {
-	selection, err := runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
-		Title: "选择目录",
-	})
-	if err != nil {
-		return "", err
+	if application.Get() == nil {
+		return "", fmt.Errorf("当前环境没有图形界面")
 	}
-	return selection, nil
+	return application.Get().Dialog.OpenFileWithOptions(&application.OpenFileDialogOptions{
+		Title:                "选择目录",
+		CanChooseDirectories: true,
+		CanChooseFiles:       false,
+	}).PromptForSingleSelection()
 }
 
 // SelectVideoFile 打开视频文件选择对话框
 func (a *App) SelectVideoFile() (string, error) {
-	selection, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+	if application.Get() == nil {
+		return "", fmt.Errorf("当前环境没有图形界面")
+	}
+	return application.Get().Dialog.OpenFileWithOptions(&application.OpenFileDialogOptions{
 		Title: "选择视频文件",
-		Filters: []runtime.FileFilter{
+		Filters: []application.FileFilter{
 			{
 				DisplayName: "视频文件 (*.mp4;*.avi;*.mkv;*.mov;*.wmv;*.flv;*.m4v)",
 				Pattern:     "*.mp4;*.avi;*.mkv;*.mov;*.wmv;*.flv;*.m4v",
 			},
 		},
-	})
-	if err != nil {
-		return "", err
-	}
-	return selection, nil
+	}).PromptForSingleSelection()
 }
 
 // RotateVideo 旋转视频文件

@@ -1,5 +1,12 @@
 build/bin/
+/bin/
+.task/
+build/darwin/icons.icns
 *.exe
 .idea
 node_modules
 frontend/dist
+frontend/node_modules/
+frontend/wailsjs/
+# wails3 每次 build 都会用 `wails3 generate bindings -clean=true` 重新生成
+frontend/bindings

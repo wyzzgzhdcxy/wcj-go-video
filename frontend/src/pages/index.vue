@@ -113,7 +113,7 @@ html, body {
 <script>
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ReadAssetFile } from "../wailsjs/go/app/App.js";
+import { App } from "../../bindings/wcj-go-video/app";
 
 export default {
   name: 'AppLayout',
@@ -141,7 +141,7 @@ export default {
 
     const loadTools = async () => {
       try {
-        const menuData = await ReadAssetFile("/config/menu.json");
+        const menuData = await App.ReadAssetFile("/config/menu.json");
         const tools = JSON.parse(menuData);
         allTools.value = tools.map(tool => ({
           ...tool,
