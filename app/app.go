@@ -40,7 +40,16 @@ type App struct {
 
 // InitSettingsDb 初始化配置数据库（sqlite）
 func (a *App) InitSettingsDb() error {
-	dbPath := core.GetTempDir() + "/data/video_settings.db"
+	dbPath := core.GetDBRootFilepath() + "/video_settings.db"
+	// 旧位置（{用户缓存目录}/wtools/data）有库而新位置没有时，一次性拷过来
+	oldPath := core.GetTempDir() + "/data/video_settings.db"
+	if !core.FileExist(dbPath) && core.FileExist(oldPath) {
+		if _, err := core.CopyFile(oldPath, dbPath); err != nil {
+			log.Printf("迁移旧配置库失败（将按空库启动）: %v", err)
+		} else {
+			log.Printf("配置库已从旧位置迁移: %s -> %s", oldPath, dbPath)
+		}
+	}
 	// 确保目录存在
 	dbDir := filepath.Dir(dbPath)
 	if err := os.MkdirAll(dbDir, 0755); err != nil {
