@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 	"time"
-	"github.com/wyzzgzhdcxy/wcj-go-common/core"
+	"wcj-go-video/internal/wcj-go-common/core"
 )
 
 // MergeVideo 将符合格式的短视频合并

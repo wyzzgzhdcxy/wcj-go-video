@@ -16,7 +16,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
-	"github.com/wyzzgzhdcxy/wcj-go-common/core"
+	"wcj-go-video/internal/wcj-go-common/core"
 )
 
 type CategorizeFilesReq struct {

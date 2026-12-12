@@ -25,8 +25,8 @@ import (
 	"wcj-go-video/golang/cmdWrapper"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wyzzgzhdcxy/wcj-go-common/core"
-	"github.com/wyzzgzhdcxy/wcj-go-common/model"
+	"wcj-go-video/internal/wcj-go-common/core"
+	"wcj-go-video/internal/wcj-go-common/model"
 	_ "modernc.org/sqlite"
 )
 

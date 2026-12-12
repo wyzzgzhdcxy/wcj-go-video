@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
-	"github.com/wyzzgzhdcxy/wcj-go-common/core"
+	"wcj-go-video/internal/wcj-go-common/core"
 )
 
 func checkInvalidCharacter(fn string) bool {

@@ -9,7 +9,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
-	"github.com/wyzzgzhdcxy/wcj-go-common/utils"
+	"wcj-go-video/internal/wcj-go-common/utils"
 )
 
 //go:embed all:frontend/dist

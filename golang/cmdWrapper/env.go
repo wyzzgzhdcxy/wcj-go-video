@@ -1,6 +1,6 @@
 package cmdWrapper
 
-import "github.com/wyzzgzhdcxy/wcj-go-common/core"
+import "wcj-go-video/internal/wcj-go-common/core"
 
 // OenEnvironmentWindows 打开环境变量窗口
 func OenEnvironmentWindows() {
